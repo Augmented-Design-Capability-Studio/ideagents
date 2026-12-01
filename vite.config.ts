@@ -21,6 +21,7 @@ export default defineConfig({
         prototype7: resolve(__dirname, "prototype7/index.html"),
         prototype8_1: resolve(__dirname, "prototype8-1/index.html"),
         prototype8_2: resolve(__dirname, "prototype8-2/index.html"),
+        prototype9: resolve(__dirname, "prototype9/index.html"),
       },
     },
   },

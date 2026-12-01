@@ -34,3 +34,20 @@ export const IMAGE_MODEL_OPTIONS = [
 export const DEFAULT_IMAGE_MODEL = IMAGE_MODEL_OPTIONS[0];
 
 export const IMAGE_MODEL_STORAGE_KEY = "gemini_image_model";
+
+// Which service the Agent dialog talks to. "litellm" is any LiteLLM proxy (or
+// other OpenAI-compatible endpoint): its models are listed live from the proxy
+// rather than hard-coded here, since what a key can reach depends on the proxy.
+export type Provider = "gemini" | "litellm";
+
+// LiteLLM is the default provider, pointed at CMU's AI Gateway
+// (https://www.cmu.edu/computing/services/ai/tools/ai-gateway/). Any other
+// LiteLLM proxy can be entered in the Agent dialog instead.
+export const DEFAULT_PROVIDER: Provider = "litellm";
+export const DEFAULT_LITELLM_BASE_URL = "https://ai-gateway.andrew.cmu.edu";
+
+export const PROVIDER_STORAGE_KEY = "agent_provider";
+export const LITELLM_BASE_URL_STORAGE_KEY = "litellm_base_url";
+export const LITELLM_API_KEY_STORAGE_KEY = "litellm_api_key";
+export const LITELLM_MODEL_STORAGE_KEY = "litellm_model";
+export const LITELLM_IMAGE_MODEL_STORAGE_KEY = "litellm_image_model";

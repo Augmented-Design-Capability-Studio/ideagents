@@ -154,3 +154,117 @@ button:disabled {
   color: #666;
   margin: 0;
 }
+
+/* Provider tabs at the top of the Agent dialog. */
+.dialog-tabs {
+  display: flex;
+  border-bottom: 1px solid #ddd;
+}
+
+.dialog-tab {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.45rem 1rem;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-radius: 4px 4px 0 0;
+  background: none;
+  color: #666;
+  cursor: pointer;
+}
+
+.dialog-tab:hover {
+  color: #222;
+}
+
+.dialog-tab.active {
+  border-color: #ddd #ddd #fff;
+  background: #fff;
+  color: #111;
+  font-weight: 600;
+}
+
+.dialog-hint {
+  color: #888;
+}
+
+/* A model field you can type into or pick from: text input + arrow + list. */
+.combobox {
+  position: relative;
+  display: flex;
+}
+
+.combobox input {
+  flex: 1;
+  min-width: 0;
+  padding-right: 2rem;
+}
+
+.combobox-toggle {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 1.9rem;
+  border: none;
+  border-left: 1px solid #eee;
+  border-radius: 0 4px 4px 0;
+  background: #fafafa;
+  color: #555;
+  cursor: pointer;
+}
+
+.combobox-toggle:hover {
+  background: #f0f0f0;
+}
+
+.combobox-list {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 14rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.combobox-option {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.combobox-option.active {
+  background: #f0f4fa;
+}
+
+.combobox-option.selected {
+  font-weight: 600;
+}
+
+.combobox-option em {
+  color: #888;
+}
+
+.combobox-note {
+  color: #888;
+  font-weight: normal;
+}
+
+/* A small inline action inside a note, e.g. refreshing the model list. */
+.dialog-link {
+  font: inherit;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #1565c0;
+  text-decoration: underline;
+  cursor: pointer;
+}

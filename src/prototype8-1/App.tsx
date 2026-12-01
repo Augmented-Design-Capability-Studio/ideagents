@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AgentButton } from "../shared/components/AgentButton";
 import { AgentDialog } from "../shared/components/AgentDialog";
 import { useGeminiConnection } from "../shared/hooks/useGeminiConnection";
-import { getApiKey } from "../shared/storage";
+import { getApiKey, getImageModel } from "../shared/storage";
 import { developOutcome, generateRoot, generateSketch, runDebate } from "./api";
 import { NodePanel } from "./components/NodePanel";
 import { TreeView } from "./components/TreeView";
@@ -494,9 +494,10 @@ export default function App() {
   // sketch has settled (has an image, or failed to get one — otherwise a
   // failed ancestor would strand everything below it).
   useEffect(() => {
-    // No key means no drawing — and no Agent dialog popping up on its own, which
-    // is what loading the demo without a key would otherwise do.
-    if (!autoSketch || !getApiKey()) return;
+    // No key (or, through LiteLLM, no image model) means no drawing — and no
+    // Agent dialog popping up on its own, which is what loading the demo without
+    // a key would otherwise do.
+    if (!autoSketch || !getApiKey() || !getImageModel()) return;
     const all = Object.values(nodes);
     const inFlight = all.filter((n) => n.imageStatus === "loading").length;
     const slots = MAX_CONCURRENT_SKETCHES - inFlight;

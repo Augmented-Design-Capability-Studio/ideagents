@@ -1,19 +1,27 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   DEFAULT_GEMINI_MODEL,
   DEFAULT_IMAGE_MODEL,
+  DEFAULT_LITELLM_BASE_URL,
   GEMINI_MODEL_OPTIONS,
   IMAGE_MODEL_OPTIONS,
+  type Provider,
 } from "../config";
 import type { ConnectionState } from "../connection";
+import { listLiteLLMModels } from "../litellm";
+import { ModelCombobox } from "./ModelCombobox";
 import {
   clearApiKey,
-  getApiKey,
   getImageModel,
+  getLiteLLMBaseUrl,
   getModel,
+  getProvider,
+  getSavedKey,
   setApiKey,
   setImageModel,
+  setLiteLLMBaseUrl,
   setModel,
+  setProvider,
 } from "../storage";
 
 interface Props {
@@ -22,36 +30,103 @@ interface Props {
   onClose: () => void;
 }
 
-function statusLabel(connection: ConnectionState): string {
+const TABS: { id: Provider; label: string }[] = [
+  { id: "litellm", label: "LiteLLM" },
+  { id: "gemini", label: "Gemini" },
+];
+
+const PROVIDER_NAMES: Record<Provider, string> = {
+  gemini: "the Gemini API",
+  litellm: "the LiteLLM proxy",
+};
+
+function statusLabel(connection: ConnectionState, provider: Provider): string {
   switch (connection.state) {
     case "no-key":
-      return "No API key configured.";
+      return provider === "litellm" && !getLiteLLMBaseUrl()
+        ? "No proxy URL configured."
+        : "No API key configured.";
     case "checking":
       return "Checking connection…";
     case "connected":
-      return "Connected to the Gemini API.";
+      return `Connected to ${PROVIDER_NAMES[provider]}.`;
     case "error":
       return `Connection failed: ${connection.message}`;
   }
 }
 
+type ModelList =
+  | { state: "idle" }
+  | { state: "loading" }
+  | { state: "loaded"; models: string[] }
+  | { state: "error"; message: string };
+
 export function AgentDialog({ connection, onConnectionChanged, onClose }: Props) {
+  const [provider, setProviderState] = useState<Provider>(getProvider());
   const [draft, setDraft] = useState("");
-  const [savedKey, setSavedKey] = useState(getApiKey());
+  const [savedKey, setSavedKey] = useState(getSavedKey(getProvider()));
+  const [baseUrl, setBaseUrl] = useState(getLiteLLMBaseUrl());
   const [model, setModelState] = useState(getModel());
   const [imageModel, setImageModelState] = useState(getImageModel());
+  const [modelList, setModelList] = useState<ModelList>({ state: "idle" });
 
-  const save = () => {
-    if (!draft.trim()) return;
-    setApiKey(draft);
-    setSavedKey(draft.trim());
+  const isLiteLLM = provider === "litellm";
+
+  // LiteLLM's models come from the proxy, so the list is fetched with the
+  // saved URL and key. With no model chosen yet, the first one is picked so
+  // calls work straight away.
+  const loadModels = useCallback(async () => {
+    const key = getSavedKey("litellm");
+    if (!key || !getLiteLLMBaseUrl()) {
+      setModelList({ state: "idle" });
+      return;
+    }
+    setModelList({ state: "loading" });
+    try {
+      const models = await listLiteLLMModels(key);
+      setModelList({ state: "loaded", models });
+      if (!getModel() && models.length > 0) {
+        setModel(models[0]);
+        setModelState(models[0]);
+      }
+    } catch (err) {
+      setModelList({ state: "error", message: err instanceof Error ? err.message : String(err) });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isLiteLLM) void loadModels();
+  }, [isLiteLLM, loadModels]);
+
+  const changeProvider = (p: Provider) => {
+    setProvider(p);
+    setProviderState(p);
+    setSavedKey(getSavedKey(p));
+    setModelState(getModel());
+    setImageModelState(getImageModel());
     setDraft("");
     onConnectionChanged();
   };
 
+  const urlChanged = isLiteLLM && baseUrl.trim() !== getLiteLLMBaseUrl();
+  const canSave = Boolean(draft.trim()) || urlChanged;
+
+  const save = () => {
+    if (!canSave) return;
+    if (isLiteLLM) setLiteLLMBaseUrl(baseUrl);
+    if (draft.trim()) {
+      setApiKey(draft, provider);
+      setSavedKey(draft.trim());
+      setDraft("");
+    }
+    onConnectionChanged();
+    if (isLiteLLM) void loadModels();
+  };
+
   const clear = () => {
-    clearApiKey();
+    clearApiKey(provider);
     setSavedKey(null);
+    if (isLiteLLM) setModelList({ state: "idle" });
     onConnectionChanged();
   };
 
@@ -65,44 +140,129 @@ export function AgentDialog({ connection, onConnectionChanged, onClose }: Props)
     setImageModelState(m);
   };
 
+  const proxyModels = modelList.state === "loaded" ? modelList.models : [];
+  // A typed name isn't checked against the proxy, so flag one it doesn't list
+  // (a typo, or a model this key can't reach) before a call fails on it.
+  const offProxy = (name: string) =>
+    modelList.state === "loaded" && Boolean(name) && !proxyModels.includes(name);
+
   return (
     <div className="dialog-backdrop" onClick={onClose}>
       <div className="dialog" onClick={(e) => e.stopPropagation()}>
         <h2>Agent</h2>
+        {/* The selected tab is the provider every call uses. */}
+        <div className="dialog-tabs" role="tablist" aria-label="Provider">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={provider === tab.id}
+              className={`dialog-tab${provider === tab.id ? " active" : ""}`}
+              onClick={() => provider !== tab.id && changeProvider(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
         <p className="dialog-status">
           <span className={`status-dot ${connection.state}`} />
-          {statusLabel(connection)}
+          {statusLabel(connection, provider)}
           {savedKey && ` Key ends in …${savedKey.slice(-4)}.`}
         </p>
+
+        {isLiteLLM && (
+          <label className="dialog-field">
+            <span>
+              Proxy URL
+              {baseUrl.trim() === DEFAULT_LITELLM_BASE_URL && (
+                <span className="dialog-hint"> — CMU AI Gateway</span>
+              )}
+            </span>
+            <input
+              type="url"
+              placeholder={DEFAULT_LITELLM_BASE_URL}
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && save()}
+            />
+          </label>
+        )}
         <input
           type="password"
-          placeholder="Paste your Gemini API key"
+          placeholder={isLiteLLM ? "Paste your LiteLLM key (sk-...)" : "Paste your Gemini API key"}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && save()}
         />
-        <label className="dialog-field">
-          Model
-          <select value={model} onChange={(e) => changeModel(e.target.value)}>
-            {GEMINI_MODEL_OPTIONS.map((m) => (
-              <option key={m} value={m}>
-                {m === DEFAULT_GEMINI_MODEL ? `${m} (default)` : m}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="dialog-field">
-          Image model
-          <select value={imageModel} onChange={(e) => changeImageModel(e.target.value)}>
-            {IMAGE_MODEL_OPTIONS.map((m) => (
-              <option key={m} value={m}>
-                {m === DEFAULT_IMAGE_MODEL ? `${m} (default)` : m}
-              </option>
-            ))}
-          </select>
-        </label>
+
+        {isLiteLLM ? (
+          <>
+            <div className="dialog-field">
+              <span>
+                Model
+                {offProxy(model) && <span className="dialog-hint"> — not listed on this proxy</span>}
+              </span>
+              <ModelCombobox
+                value={model}
+                options={proxyModels}
+                onChange={changeModel}
+                placeholder="Type or pick a model, e.g. gpt-4o"
+              />
+            </div>
+            <div className="dialog-field">
+              <span>
+                Image model
+                {offProxy(imageModel) && (
+                  <span className="dialog-hint"> — not listed on this proxy</span>
+                )}
+              </span>
+              <ModelCombobox
+                value={imageModel}
+                options={proxyModels}
+                onChange={changeImageModel}
+                emptyLabel="None — no sketches"
+              />
+            </div>
+            <p className="dialog-note">
+              {modelList.state === "loading" && "Loading models from the proxy…"}
+              {modelList.state === "loaded" &&
+                `${proxyModels.length} model${proxyModels.length === 1 ? "" : "s"} available on this proxy.`}
+              {modelList.state === "error" && `Couldn't list models: ${modelList.message}`}
+              {modelList.state === "idle" && "Save a proxy URL and key to list the models."}{" "}
+              {modelList.state !== "loading" && (
+                <button className="dialog-link" onClick={() => void loadModels()}>
+                  Refresh
+                </button>
+              )}
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="dialog-field">
+              <span>Model</span>
+              <ModelCombobox
+                value={model}
+                options={GEMINI_MODEL_OPTIONS}
+                onChange={changeModel}
+                placeholder={DEFAULT_GEMINI_MODEL}
+                optionNote={(m) => (m === DEFAULT_GEMINI_MODEL ? "(default)" : null)}
+              />
+            </div>
+            <div className="dialog-field">
+              <span>Image model</span>
+              <ModelCombobox
+                value={imageModel}
+                options={IMAGE_MODEL_OPTIONS}
+                onChange={changeImageModel}
+                placeholder={DEFAULT_IMAGE_MODEL}
+                optionNote={(m) => (m === DEFAULT_IMAGE_MODEL ? "(default)" : null)}
+              />
+            </div>
+          </>
+        )}
+
         <div className="dialog-actions">
-          <button onClick={save} disabled={!draft.trim()}>
+          <button onClick={save} disabled={!canSave}>
             Save
           </button>
           <button onClick={clear} disabled={!savedKey}>
@@ -112,8 +272,9 @@ export function AgentDialog({ connection, onConnectionChanged, onClose }: Props)
           <button onClick={onClose}>Close</button>
         </div>
         <p className="dialog-note">
-          The key is stored only in this browser's local storage and is sent only
-          to the Gemini API. It never leaves your machine otherwise.
+          The key is stored only in this browser's local storage and is sent only to{" "}
+          {isLiteLLM ? "the proxy URL above" : "the Gemini API"}. It never leaves your machine
+          otherwise.
         </p>
       </div>
     </div>

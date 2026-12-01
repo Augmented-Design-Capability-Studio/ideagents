@@ -1,5 +1,16 @@
+import { callLiteLLM, generateLiteLLMImage, listLiteLLMModels } from "./litellm";
+import { getProvider } from "./storage";
+
+// These helpers are named for Gemini because that's where they started, but
+// each one routes to the LiteLLM proxy when it's the provider selected in the
+// Agent dialog — so every prototype works with either, unchanged.
+
 // Cheap connectivity/key check: lists models without generating anything.
 export async function checkConnection(apiKey: string): Promise<void> {
+  if (getProvider() === "litellm") {
+    await listLiteLLMModels(apiKey);
+    return;
+  }
   const res = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
     { headers: { "x-goog-api-key": apiKey } }
@@ -89,6 +100,9 @@ export async function callGemini(
   userText: string,
   options: GeminiCallOptions = {}
 ): Promise<string> {
+  if (getProvider() === "litellm") {
+    return callLiteLLM(apiKey, model, systemInstruction, userText, options);
+  }
   const parts: Record<string, unknown>[] = [{ text: userText }];
   if (options.image) {
     parts.push({
@@ -135,6 +149,12 @@ export async function callGeminiGrounded(
   userText: string,
   options: Omit<GeminiCallOptions, "json"> = {}
 ): Promise<GroundedResult> {
+  // Google Search grounding is a Gemini-only tool. Through LiteLLM the call
+  // still runs, from the model's own knowledge, and comes back with no sources.
+  if (getProvider() === "litellm") {
+    const text = await callLiteLLM(apiKey, model, systemInstruction, userText, options);
+    return { text, sources: [] };
+  }
   const parts: Record<string, unknown>[] = [{ text: userText }];
   if (options.image) {
     parts.push({
@@ -284,6 +304,7 @@ export async function generateImage(
   inputImage?: { mimeType: string; base64Data: string },
   aspectRatio = "4:3"
 ): Promise<GeneratedImage> {
+  if (getProvider() === "litellm") return generateLiteLLMImage(apiKey, model, prompt);
   try {
     return await imageViaInteractions(apiKey, model, prompt, inputImage, aspectRatio);
   } catch (first) {

@@ -81,4 +81,11 @@ export const PROTOTYPES: PrototypeInfo[] = [
       },
     ],
   },
+  {
+    id: "prototype9",
+    title: "Prototype 9: Idea Development Game — Drone",
+    description:
+      "8.1's extensive-form tree applied to a new product category: a home-maintenance drone. Each point is an assumption the idea rests on, raised by the engineer who owns it, and the tree moves from concept to embodiment to detail.",
+    path: "/prototype9/",
+  },
 ];

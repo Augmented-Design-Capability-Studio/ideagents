@@ -1,0 +1,1692 @@
+/* Shared reset/layout/dialog/button styles live in src/shared/styles.css. */
+
+/* Full width, slim margins: the canvas and node panel take the screen. */
+.p8-app {
+  max-width: none;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.p8-app .app-header {
+  margin-bottom: 0.6rem;
+}
+
+.p8-actionbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.p8-actionbar .p8-primary-action {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  color: #fff;
+}
+
+.p8-actionbar .p8-primary-action:hover:not(:disabled) {
+  background: #333;
+}
+
+.p8-actionbar .p8-primary-action:disabled {
+  background: #bbb;
+  border-color: #bbb;
+}
+
+.p8-actionbar .p8-demo-note,
+.p8-actionbar .p8-error {
+  margin: 0;
+}
+
+/* Problem/seed and Setup, folded away side by side. */
+.p8-folds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  margin-bottom: 0.6rem;
+}
+
+@media (max-width: 900px) {
+  .p8-folds {
+    grid-template-columns: 1fr;
+  }
+}
+
+.p8-fold {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  min-width: 0;
+}
+
+.p8-fold summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.p8-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.p8-fold summary::before {
+  content: "▸";
+  color: #888;
+  flex: none;
+}
+
+.p8-fold[open] summary::before {
+  content: "▾";
+}
+
+.p8-fold summary strong {
+  flex: none;
+}
+
+.p8-fold-preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #777;
+  font-size: 0.8rem;
+}
+
+.p8-fold-body {
+  padding: 0.2rem 0.85rem 0.85rem;
+  border-top: 1px solid #eee;
+}
+
+.p8-fold-body select {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  margin: 0.6rem 0;
+}
+
+.p8-section {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.p8-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  margin-bottom: 0.6rem;
+}
+
+.p8-field textarea {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  resize: vertical;
+  width: 100%;
+}
+
+.p8-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+
+.p8-hint {
+  font-size: 0.78rem;
+  color: #666;
+  margin: 0.15rem 0 0.4rem;
+}
+
+.p8-error {
+  font-size: 0.85rem;
+  color: #b00020;
+  white-space: pre-wrap;
+}
+
+.p8-section select {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.p8-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+@media (max-width: 900px) {
+  .p8-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+.p8-control-group {
+  min-width: 0;
+}
+
+.p8-controls-header {
+  grid-column: 1 / -1;
+  align-items: baseline;
+}
+
+.p8-controls-header .p8-hint {
+  margin: 0;
+  text-align: right;
+}
+
+.p8-control-wide {
+  grid-column: 1 / -1;
+  border-top: 1px solid #eee;
+  padding-top: 0.75rem;
+}
+
+.p8-debaters {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.p8-debaters select {
+  flex: 1;
+  max-width: 24rem;
+}
+
+/* Who's on which side, spelled out under the pair picker. */
+.p8-sides {
+  font-size: 0.8rem;
+  margin: 0.4rem 0 0.2rem;
+}
+
+.p8-sides p {
+  margin: 0.15rem 0;
+}
+
+.p8-radicality {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+}
+
+.p8-radicality input {
+  width: 100%;
+}
+
+/* Tree on the left, property panel on the right, both exactly the same
+   height so the board reads as one surface. */
+.p8-board {
+  /* Whatever the screen has left under the header, action bar and folds. */
+  --p8-board-height: calc(100vh - 9.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27rem;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .p8-board {
+    grid-template-columns: 1fr;
+  }
+}
+
+.p8-tree-wrap {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 0.75rem 0.85rem 0.5rem;
+  height: var(--p8-board-height);
+  min-height: 30rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Both board headers are the same height so the two columns line up. The
+   tree header carries buttons, so that sets the bar. */
+.p8-header-row {
+  min-height: 2.1rem;
+  align-items: center;
+}
+
+.p8-tree-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.p8-tree-actions .p8-hint {
+  margin: 0;
+}
+
+.p8-tree-actions button {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+}
+
+/* Separates the action (play out futures) from the view controls beside it. */
+.p8-action-divider {
+  width: 1px;
+  height: 1rem;
+  background: #ddd;
+  margin: 0 0.15rem;
+}
+
+.p8-zoom-value {
+  font-size: 0.72rem;
+  color: #666;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.6rem;
+  text-align: center;
+}
+
+/* The canvas fills whatever the wrapper has left and clips — the tree is
+   reached by panning, not by scrolling. */
+.p8-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  background: #fcfcfb;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.p8-canvas:active {
+  cursor: grabbing;
+}
+
+/* The legend: one row per thing it explains, with a drawn sample of each. */
+.p8-canvas-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  background: #fafafa;
+  font-size: 0.72rem;
+  color: #555;
+}
+
+.p8-legend-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+.p8-legend-label {
+  flex: none;
+  width: 4.5rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #888;
+}
+
+.p8-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.p8-legend-item svg {
+  flex: none;
+}
+
+/* A thin divider between groups within a legend row. */
+.p8-legend-sep {
+  width: 1px;
+  height: 0.85rem;
+  background: #ddd;
+}
+
+/* How to use the canvas: pushed to the end of the last row, quieter than the key. */
+.p8-legend-hint {
+  margin-left: auto;
+  color: #999;
+}
+
+.p8-legend-item kbd {
+  font: inherit;
+  font-size: 0.68rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid #ddd;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #fff;
+  color: #333;
+}
+
+/* A miniature stopped node: tinted card, thick border, and the symbol. */
+.p8-legend-stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 14px;
+  border: 2px solid var(--stop);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--stop) 14%, #fff);
+  color: var(--stop);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  flex: none;
+}
+
+/* The selected node's path from the root: a soft band under the edges. */
+.p8-trace {
+  fill: none;
+  stroke: #1a1a1a;
+  stroke-opacity: 0.09;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+/* A line, not a dot — it stands for an edge. */
+.p8-legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.p8-tree {
+  display: block;
+}
+
+/* Nodes are both clickable and draggable; grab reads as "you can move this",
+   and the icons inside override back to pointer. */
+.p8-node {
+  cursor: grab;
+  /* Fades in on mount, so a node created by "+" announces itself. Only opacity
+     is animated — the group carries a translate() transform attribute, and a
+     CSS transform here would clobber its position. */
+  animation: p8-node-enter 0.3s ease-out;
+}
+
+@keyframes p8-node-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+.p8-node:active {
+  cursor: grabbing;
+}
+
+.p8-node-icon,
+.p8-node-add {
+  cursor: pointer;
+}
+
+.p8-node-box {
+  fill: #fff;
+}
+
+.p8-node-selected .p8-node-box {
+  fill: #fdfcff;
+}
+
+/* A black border alone was too easy to lose on a busy canvas, so the selected
+   node also gets a halo, a lift, and a one-shot pop to catch the eye when
+   selection moves. The halo only exists while selected, so it remounts — and
+   therefore replays its animation — on every change. */
+.p8-node-halo {
+  fill: #1a1a1a;
+  fill-opacity: 0.05;
+  stroke: #1a1a1a;
+  stroke-opacity: 0.32;
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: p8-select-pop 0.32s ease-out;
+  pointer-events: none;
+}
+
+@keyframes p8-select-pop {
+  from {
+    transform: scale(0.96);
+    stroke-opacity: 0;
+    fill-opacity: 0;
+  }
+}
+
+.p8-node-selected .p8-node-title {
+  fill: #000;
+}
+
+/* A stopped branch: the whole card takes a wash of the stop's colour with a
+   thick border in the full colour, so settled, dead-end and drifted branches
+   can be told apart from across the canvas. --stop is set per node. CSS
+   rather than SVG attributes, since the .p8-node-box rule above would win
+   over a fill attribute anyway. */
+.p8-node-stopped .p8-node-box {
+  fill: color-mix(in srgb, var(--stop) 14%, #fff);
+  stroke: var(--stop);
+  stroke-width: 3;
+}
+
+.p8-node-stopped.p8-node-selected .p8-node-box {
+  fill: color-mix(in srgb, var(--stop) 18%, #fff);
+}
+
+.p8-stop-banner {
+  fill: var(--stop);
+}
+
+.p8-stop-banner-text {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: #fff;
+}
+
+/* Dead ends recede a little, so the eye lands on settled endings first. */
+.p8-stop-dead_end {
+  opacity: 0.72;
+}
+
+/* An abandoned branch is kept, not deleted — dimmed but still clickable and
+   still developable. */
+.p8-node-abandoned {
+  opacity: 0.5;
+}
+
+.p8-node-section {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: #aaa;
+}
+
+.p8-node-idea {
+  font-size: 10.5px;
+  fill: #555;
+}
+
+.p8-node-divider {
+  stroke: #eee;
+  stroke-width: 1;
+}
+
+.p8-node-thumb {
+  border-radius: 3px;
+}
+
+/* The sketch slot is reserved while the drawing is still coming back, so the
+   node doesn't change height — and reflow the whole tree — when it lands. */
+.p8-thumb-placeholder {
+  fill: #fafafa;
+  stroke: #e2e2e2;
+  stroke-dasharray: 4 3;
+}
+
+.p8-thumb-placeholder-label {
+  font-size: 9px;
+  fill: #999;
+}
+
+.p8-checkbox {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+}
+
+.p8-checkbox .p8-hint {
+  grid-column: 2;
+  margin: 0;
+}
+
+/* --- Waiting states ------------------------------------------------------ */
+
+@keyframes p8-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes p8-pulse {
+  0%,
+  100% {
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-opacity: 0.2;
+  }
+}
+
+@keyframes p8-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(360%);
+  }
+}
+
+.p8-spinner {
+  stroke: #4a90e2;
+  /* Without fill-box the rotation would pivot around the SVG origin, not the
+     spinner, and fly off across the canvas. */
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: p8-spin 0.9s linear infinite;
+}
+
+.p8-node-busy .p8-node-box {
+  animation: p8-pulse 1.3s ease-in-out infinite;
+}
+
+/* Indeterminate bar: always in the layout so the board doesn't jump when a
+   call starts. */
+.p8-progress {
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+  background: transparent;
+}
+
+.p8-progress-on {
+  background: #ececec;
+}
+
+.p8-progress span {
+  display: block;
+  height: 100%;
+  width: 28%;
+  border-radius: 2px;
+  background: #4a90e2;
+  opacity: 0;
+}
+
+.p8-progress-on span {
+  opacity: 1;
+  animation: p8-slide 1.2s ease-in-out infinite;
+}
+
+.p8-dot-spinner {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid #cfe0f5;
+  border-top-color: #4a90e2;
+  border-radius: 50%;
+  animation: p8-spin 0.8s linear infinite;
+  flex: none;
+}
+
+.p8-waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: #555;
+  margin: 0.3rem 0;
+}
+
+.p8-sketch-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: #777;
+  background: #fafafa;
+  border: 1px dashed #ddd;
+  border-radius: 4px;
+  height: 6.5rem;
+  margin-top: 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p8-spinner,
+  .p8-node-busy .p8-node-box,
+  .p8-progress-on span,
+  .p8-dot-spinner,
+  .p8-node-halo,
+  .p8-node {
+    animation: none;
+  }
+
+  .p8-add-circle,
+  .p8-icon-circle {
+    transition: none;
+  }
+}
+
+.p8-sketch {
+  width: 100%;
+  border-radius: 4px;
+  border: 1px solid #e4e4e4;
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.p8-node-title {
+  font-size: 12px;
+  font-weight: 600;
+  fill: #1a1a1a;
+}
+
+.p8-add-circle,
+.p8-icon-circle {
+  fill: #fff;
+  stroke: #bbb;
+  /* Safe to transform: these circles carry no transform attribute of their
+     own, unlike the groups around them. */
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill 0.12s ease,
+    stroke 0.12s ease,
+    transform 0.09s ease;
+}
+
+.p8-node-add:hover .p8-add-circle,
+.p8-node-icon:hover .p8-icon-circle {
+  fill: #eef4ff;
+  stroke: #4a90e2;
+}
+
+/* Press feedback: the button visibly takes the click, before any network
+   round-trip has had a chance to show a spinner. */
+.p8-node-add:active .p8-add-circle,
+.p8-node-icon:active .p8-icon-circle {
+  transform: scale(0.85);
+  fill: #d8e6fa;
+}
+
+.p8-add-plus,
+.p8-icon-glyph {
+  transition: fill 0.12s ease, stroke 0.12s ease;
+}
+
+.p8-node-icon {
+  cursor: pointer;
+}
+
+.p8-icon-glyph {
+  stroke: #777;
+  fill: #777;
+  pointer-events: none;
+}
+
+.p8-node-icon:hover .p8-icon-glyph {
+  stroke: #2a5caa;
+  fill: #2a5caa;
+}
+
+.p8-add-plus {
+  font-size: 14px;
+  fill: #555;
+  pointer-events: none;
+}
+
+/* Fill comes from the outcome colour, set per element. */
+.p8-port {
+  cursor: pointer;
+}
+
+.p8-port-hit {
+  fill: transparent;
+}
+
+.p8-port-dot {
+  stroke-width: 2;
+  /* Safe to transform: the circle carries no transform attribute of its own. */
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.12s ease-out;
+}
+
+.p8-port-open .p8-port-dot {
+  stroke-opacity: 0.7;
+}
+
+.p8-port:hover .p8-port-dot {
+  transform: scale(1.25);
+  stroke-opacity: 1;
+}
+
+.p8-port:active .p8-port-dot {
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p8-port-dot {
+    transition: none;
+  }
+}
+
+.p8-edge-label {
+  font-size: 9px;
+  font-weight: 600;
+}
+
+/* Property panel — same height as the canvas, scrolls internally. */
+.p8-panel {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 0.75rem 0.85rem;
+  height: var(--p8-board-height);
+  min-height: 30rem;
+  overflow-y: auto;
+}
+
+.p8-panel h3 {
+  font-size: 0.82rem;
+  margin: 1rem 0 0.35rem;
+  color: #444;
+}
+
+.p8-side {
+  border: 1px solid #eee;
+  border-left: 3px solid #ccc;
+  border-radius: 4px;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.p8-side-pro {
+  border-left-color: #2e9e44;
+}
+
+.p8-side-con {
+  border-left-color: #c62828;
+}
+
+.p8-side-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.p8-side-head .p8-hint {
+  margin: 0;
+}
+
+.p8-claim {
+  font-weight: 600;
+  margin: 0.25rem 0;
+}
+
+.p8-side-detail {
+  font-size: 0.8rem;
+}
+
+.p8-side-detail summary {
+  cursor: pointer;
+  color: #666;
+  font-size: 0.75rem;
+}
+
+.p8-argument {
+  margin: 0.35rem 0 0.25rem;
+}
+
+.p8-falsifier {
+  font-size: 0.75rem;
+  color: #555;
+  margin: 0.3rem 0 0.15rem;
+}
+
+/* Three plain choices rather than a scale — the in-between positions never
+   meant anything, since every reader of the verdict bucketed it into these. */
+.p8-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* Each card carries its outcome's canvas colour in --outcome. */
+.p8-outcome {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid #eee;
+  border-left: 3px solid var(--outcome, #eee);
+  border-radius: 4px;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.8rem;
+}
+
+/* Develop / Go to sits at the right end of the outcome row. */
+.p8-outcome .p8-outcome-action {
+  margin-left: auto;
+}
+
+/* Mark-as-winner star, in the outcome's colour. */
+.p8-outcome .p8-star {
+  border: none;
+  background: none;
+  padding: 0 0.15rem;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--outcome);
+}
+
+.p8-outcome .p8-star:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--outcome) 12%, #fff);
+}
+
+.p8-outcome-current {
+  border-color: var(--outcome);
+  background: color-mix(in srgb, var(--outcome) 7%, #fff);
+}
+
+.p8-outcome strong {
+  color: var(--outcome);
+}
+
+.p8-live-tag,
+.p8-suggested-tag {
+  font-size: 0.62rem;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 0.05rem 0.4rem;
+}
+
+.p8-live-tag {
+  background: #4a90e2;
+  color: #fff;
+}
+
+.p8-suggested-tag {
+  background: #eee;
+  color: #555;
+}
+
+.p8-outcome .p8-live-tag {
+  background: var(--outcome);
+}
+
+.p8-outcome button {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.5rem;
+}
+
+/* Why a branch stopped. --stop carries the stop's colour. */
+.p8-stop {
+  border: 1px solid var(--stop);
+  border-left-width: 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--stop) 6%, #fff);
+  padding: 0.45rem 0.6rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+}
+
+.p8-stop strong {
+  color: var(--stop);
+}
+
+.p8-stop p {
+  margin: 0.2rem 0 0.4rem;
+}
+
+.p8-stop button {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.6rem;
+}
+
+/* Nodes and edges outside the selected node's lineage. Declared last so it
+   wins over the abandoned and dead-end dimming. */
+.p8-faded {
+  opacity: 0.28;
+  transition: opacity 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p8-faded {
+    transition: none;
+  }
+}
+
+/* Detail / Overview switch in the tree toolbar. */
+.p8-view-toggle {
+  display: inline-flex;
+}
+
+.p8-view-toggle button {
+  border-radius: 0;
+}
+
+.p8-view-toggle button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.p8-view-toggle button:last-child {
+  border-radius: 0 4px 4px 0;
+  margin-left: -1px;
+}
+
+.p8-view-toggle .p8-view-on {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  color: #fff;
+}
+
+.p8-view-toggle .p8-view-on:hover:not(:disabled) {
+  background: #333;
+}
+
+/* Overview cards. */
+.p8-compact {
+  cursor: pointer;
+}
+
+.p8-compact-summary {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: #1a1a1a;
+}
+
+.p8-compact-symbol {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--stop);
+}
+
+.p8-trace-compact {
+  stroke-width: 7;
+}
+
+.p8-demo-note {
+  font-size: 0.8rem;
+  color: #1f4a8a;
+  background: #eef4ff;
+  border-left: 3px solid #2a5caa;
+  border-radius: 4px;
+  padding: 0.4rem 0.6rem;
+  margin: 0.5rem 0 0;
+}
+
+/* The simplified panel: a title, then labelled parts. */
+.p8-panel-title {
+  font-size: 1rem;
+  line-height: 1.35;
+  margin: 0 0 0.6rem;
+}
+
+.p8-panel-part {
+  margin-top: 0.9rem;
+}
+
+.p8-part-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #888;
+  margin: 0.7rem 0 0.3rem;
+}
+
+.p8-part-label span {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Beats the generic .p8-panel h3 rule. */
+.p8-panel .p8-topic-title {
+  font-size: 1.05rem;
+  color: #1a1a1a;
+  margin: 0 0 0.25rem;
+}
+
+.p8-topic-text {
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* Level bands behind the tree. */
+.p8-band-fill {
+  fill: #fff;
+}
+
+.p8-band-alt {
+  fill: #f6f7f9;
+}
+
+.p8-band-divider {
+  stroke: #e2e4e8;
+  stroke-width: 1;
+}
+
+
+/* Screen-space overlay for the band labels: left edge, constant size. */
+.p8-band-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.p8-band-tag {
+  position: absolute;
+  left: 10px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7c838c;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #e2e4e8;
+  border-radius: 4px;
+  padding: 0.2rem 0.5rem;
+  white-space: nowrap;
+}
+
+/* The designer's own input on a node. --side carries the side's colour. */
+.p8-inputs {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.p8-inputs li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  border-left: 3px solid var(--side);
+  background: color-mix(in srgb, var(--side) 6%, #fff);
+  border-radius: 4px;
+  padding: 0.35rem 0.45rem;
+  margin-bottom: 0.3rem;
+}
+
+.p8-input-tag {
+  flex: none;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--side);
+  margin-top: 0.12rem;
+}
+
+.p8-input-text {
+  flex: 1;
+}
+
+.p8-inputs .p8-input-remove {
+  flex: none;
+  border: none;
+  background: none;
+  padding: 0 0.2rem;
+  font-size: 0.75rem;
+  color: #999;
+}
+
+.p8-input-box textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.p8-input-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.4rem 0;
+}
+
+.p8-input-sides button {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.p8-input-sides .p8-input-side-on {
+  background: var(--side);
+  border-color: var(--side);
+  color: #fff;
+  font-weight: 600;
+}
+
+.p8-input-sides .p8-input-side-on:hover:not(:disabled) {
+  background: var(--side);
+  filter: brightness(0.92);
+}
+
+.p8-input-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.p8-input-actions button {
+  font-size: 0.8rem;
+  padding: 0.25rem 0.7rem;
+}
+
+.p8-input-actions .p8-primary {
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+  color: #fff;
+}
+
+.p8-input-actions .p8-primary:hover:not(:disabled) {
+  background: #333;
+}
+
+.p8-input-actions .p8-primary:disabled {
+  background: #bbb;
+  border-color: #bbb;
+}
+
+.p8-input-actions .p8-link-button,
+.p8-add-input {
+  border: none;
+  background: none;
+  color: #2a5caa;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.p8-add-input {
+  font-size: 0.82rem;
+}
+
+/* Count of inputs on a node's "+". */
+.p8-add-count-bg {
+  fill: #1a1a1a;
+}
+
+.p8-add-count {
+  font-size: 9px;
+  font-weight: 700;
+  fill: #fff;
+}
+
+/* The "+" pop-up: a speech bubble over the canvas, opened below, above or
+   beside its node (never over it). --arrow is where the arrow sits along the
+   edge facing the node. */
+.p8-popover {
+  position: absolute;
+  z-index: 5;
+  width: 320px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+  padding: 0.6rem 0.7rem 0.7rem;
+  cursor: default;
+}
+
+/* Anchored by its bottom edge to the node's top. */
+.p8-popover-above {
+  transform: translateY(-100%);
+}
+
+.p8-popover::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border-left: 1px solid #ddd;
+  border-top: 1px solid #ddd;
+}
+
+.p8-popover-below::before {
+  left: calc(var(--arrow) - 7px);
+  top: -7px;
+  transform: rotate(45deg);
+}
+
+.p8-popover-above::before {
+  left: calc(var(--arrow) - 7px);
+  bottom: -7px;
+  transform: rotate(225deg);
+}
+
+.p8-popover-right::before {
+  top: calc(var(--arrow) - 7px);
+  left: -7px;
+  transform: rotate(-45deg);
+}
+
+.p8-popover-left::before {
+  top: calc(var(--arrow) - 7px);
+  right: -7px;
+  transform: rotate(135deg);
+}
+
+.p8-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.p8-popover-close {
+  border: none;
+  background: none;
+  padding: 0 0.2rem;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.p8-popover-topic {
+  font-size: 0.78rem;
+  color: #666;
+  margin: 0.15rem 0 0.5rem;
+}
+
+/* Long input lists scroll inside the bubble; the bubble itself doesn't, so
+   its arrow isn't clipped. */
+.p8-popover .p8-inputs {
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+/* "+" on a node where input is wanted (the demo's staged dead end): a ring
+   pulses out from it to invite a click. */
+.p8-add-ring {
+  fill: none;
+  stroke: #2a5caa;
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: p8-invite 1.6s ease-out infinite;
+}
+
+@keyframes p8-invite {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.p8-node-add-invite .p8-add-circle {
+  stroke: #2a5caa;
+  stroke-width: 1.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p8-add-ring {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* Demo-only hint card beside a staged dead end: dashed amber, so it reads as a
+   presenter's cue rather than part of the tool. */
+.p8-demo-hint {
+  position: absolute;
+  z-index: 4;
+  width: 290px;
+  background: #fffaf0;
+  border: 1.5px dashed #d99a2b;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  padding: 0.5rem 0.65rem 0.6rem;
+  font-size: 0.78rem;
+  cursor: default;
+}
+
+.p8-demo-hint::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--arrow) - 7px);
+  width: 11px;
+  height: 11px;
+  background: #fffaf0;
+  border-top: 1.5px dashed #d99a2b;
+  border-right: 1.5px dashed #d99a2b;
+}
+
+.p8-demo-hint-left::before {
+  right: -7px;
+  transform: rotate(45deg);
+}
+
+.p8-demo-hint-right::before {
+  left: -7px;
+  transform: rotate(-135deg);
+}
+
+.p8-demo-hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.p8-demo-hint-tag {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a86b00;
+}
+
+.p8-demo-hint p {
+  margin: 0.25rem 0 0.35rem;
+}
+
+.p8-demo-hint blockquote {
+  margin: 0 0 0.45rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid #e6c27a;
+  color: #333;
+}
+
+.p8-demo-hint-try {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.7rem;
+}
+
+/* ── Prototype 9: the 7-step method in the panel ─────────────────────────── */
+
+/* The design at this node, in full — for the root, the concept as written. */
+.p9-idea {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #444;
+  margin: 0 0 0.25rem;
+}
+
+.p9-features {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #666;
+}
+
+.p9-features .p9-new {
+  color: #111;
+}
+
+.p9-new-tag,
+.p9-selected-tag {
+  margin-left: 0.4rem;
+  padding: 0 0.3rem;
+  border-radius: 3px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.p9-new-tag {
+  background: #e8f3ea;
+  color: #2e7d32;
+}
+
+.p9-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p9-issues li {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #555;
+}
+
+/* The assumption this node debates: most important, least certain. */
+.p9-issues li.p9-selected {
+  border-color: #e0b44c;
+  background: #fffaf0;
+  color: #111;
+}
+
+.p9-issue-text {
+  display: block;
+}
+
+.p9-issue-meta {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  color: #888;
+}
+
+.p9-rating {
+  white-space: nowrap;
+}
+
+.p9-selected-tag {
+  background: #f6e3b4;
+  color: #7a5600;
+}
+
+/* What blocks the debate — the question the expert is there to answer. */
+.p9-blocking {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-left: 3px solid #e0b44c;
+  background: #fffaf0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.p9-branch-note {
+  color: #888;
+  font-size: 0.75rem;
+}
+
+/* ── Prototype 9: the simplified panel ───────────────────────────────────── */
+
+/* Features and assumptions, folded away until asked for. */
+.p9-fold {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.p9-fold summary {
+  cursor: pointer;
+  color: #666;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.p9-fold[open] summary {
+  margin-bottom: 0.35rem;
+}
+
+/* The question being argued, with who raised it. */
+.p9-question {
+  margin: 0.9rem 0 0.5rem;
+}
+
+.p9-question .p8-topic-title {
+  margin: 0 0 0.15rem;
+}
+
+/* Full argument on the left, the branch this side leads to on the right. */
+.p9-side-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.p9-side-foot .p8-side-detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.p9-branch {
+  flex: none;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--outcome, #ccc);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--outcome, #333);
+  cursor: pointer;
+}
+
+.p9-branch:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--outcome, #ccc) 10%, #fff);
+}
+
+/* What blocks the debate — the expert's prompt — and the way to answer it. */
+.p9-unknown {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-left: 3px solid #e0b44c;
+  background: #fffaf0;
+}
+
+.p9-unknown p {
+  margin: 0 0 0.45rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* ── Prototype 9: impasse markers ────────────────────────────────────────── */
+
+/* Sits on the node's top-right corner, like a notification badge. */
+.p9-impasse circle {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.p9-impasse text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.p9-impasse text.p9-impasse-small {
+  font-size: 8px;
+}
+
+.p9-impasse-open circle {
+  fill: #e0a21b;
+}
+
+.p9-impasse-answered circle {
+  fill: #2e7d32;
+}
+
+.p9-legend-impasse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  flex: none;
+}
+
+.p9-legend-impasse.p9-impasse-open {
+  background: #e0a21b;
+}
+
+.p9-legend-impasse.p9-impasse-answered {
+  background: #2e7d32;
+}
+
+/* Assumption tags: parked (open but not picked), affected (made less certain
+   by this node's change), carried (from earlier on the path). */
+.p9-parked-tag,
+.p9-affected-tag,
+.p9-carried-tag {
+  margin-left: 0.4rem;
+  padding: 0 0.3rem;
+  border-radius: 3px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.p9-parked-tag {
+  background: #eceff3;
+  color: #4a5868;
+}
+
+.p9-affected-tag {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.p9-carried-tag {
+  background: #f3f3f3;
+  color: #777;
+  font-weight: 500;
+}
+
+/* The original idea's features, each linking to the branch that develops it. */
+.p9-feature-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p9-feature-links li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #eee;
+  border-left: 3px solid #8a8a8a;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.p9-feature-status {
+  font-size: 0.72rem;
+  color: #888;
+  white-space: nowrap;
+}
