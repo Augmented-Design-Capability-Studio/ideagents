@@ -51,7 +51,7 @@ function InputBox({
         rows={3}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="What do you know that bears on this? A test result, a constraint, a past project…"
+        placeholder="What do you know?"
       />
       <div className="p8-input-sides" role="radiogroup" aria-label="Which side it helps">
         {(Object.keys(INPUT_SIDE_LABELS) as InputSide[]).map((s) => (
@@ -71,7 +71,7 @@ function InputBox({
         <button className="p8-primary" disabled={!ready} onClick={() => submit(stopped ? "keep" : "reargue")}>
           {stopped ? "Add & keep going" : "Add & re-argue"}
         </button>
-        <button disabled={!ready} onClick={() => submit("add")} title="Store it for later calls on this branch, without re-arguing now">
+        <button disabled={!ready} onClick={() => submit("add")}>
           Add
         </button>
         <button className="p8-link-button" onClick={onCancel}>

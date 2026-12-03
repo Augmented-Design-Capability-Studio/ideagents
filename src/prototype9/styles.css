@@ -1690,3 +1690,24 @@
   color: #888;
   white-space: nowrap;
 }
+
+/* A failed sketch: the reason, and a way to try again. */
+.p9-sketch-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.p9-sketch-error .p8-error {
+  margin: 0;
+  flex: 1;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.p8-node-icon.p9-icon-error .p8-icon-circle {
+  stroke: #c62828;
+  fill: #fdecea;
+}

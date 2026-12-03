@@ -1,9 +1,28 @@
 import { resolve } from "path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
+// Demo links like /prototype9/drone-demo are served by the prototype's page,
+// in dev and preview the same way vercel.json does it in production.
+const demoRoutes: Plugin = {
+  name: "demo-routes",
+  configureServer(server) {
+    server.middlewares.use(rewriteDemo);
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use(rewriteDemo);
+  },
+};
+
+function rewriteDemo(req: { url?: string }, _res: unknown, next: () => void) {
+  if (req.url && /^\/prototype9\/[^/?.]+-demo\/?(\?.*)?$/.test(req.url)) {
+    req.url = "/prototype9/index.html";
+  }
+  next();
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), demoRoutes],
   server: {
     port: 5180,
     strictPort: true,

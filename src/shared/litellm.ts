@@ -12,6 +12,14 @@ function endpoint(path: string): string {
   return /\/v1$/.test(base) ? `${base}${path}` : `${base}/v1${path}`;
 }
 
+// LiteLLM's own management routes (like /model_group/info) sit at the root,
+// not under /v1.
+function rootEndpoint(path: string): string {
+  const base = getLiteLLMBaseUrl().replace(/\/+$/, "").replace(/\/v1$/, "");
+  if (!base) throw new Error("No LiteLLM proxy URL set. Add one in the Agent dialog.");
+  return `${base}${path}`;
+}
+
 function headers(apiKey: string): Record<string, string> {
   return { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` };
 }
@@ -44,15 +52,60 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-// The models this key can use, which doubles as the connection check.
-export async function listLiteLLMModels(apiKey: string): Promise<string[]> {
+// What each model on the proxy is for, as LiteLLM labels it: "chat",
+// "responses" (OpenAI's Responses API only), "image_generation", "embedding",
+// "audio_transcription", "realtime", … Undefined when the proxy doesn't say.
+export interface ProxyModel {
+  id: string;
+  mode?: string;
+}
+
+// Modes that answer a text prompt. A model with no mode is assumed to, unless
+// its name says it draws.
+const TEXT_MODES = new Set(["chat", "responses", "completion"]);
+
+export function isTextModel(m: ProxyModel): boolean {
+  return m.mode ? TEXT_MODES.has(m.mode) : !looksLikeImageModel(m.id);
+}
+
+export function isImageModel(m: ProxyModel): boolean {
+  return m.mode ? m.mode === "image_generation" : looksLikeImageModel(m.id);
+}
+
+// Models answered only through the Responses API, remembered from the last
+// listing so calls can go straight there.
+const responsesOnly = new Set<string>();
+
+// The models this key can use, which doubles as the connection check, each
+// with its mode from LiteLLM's /model_group/info when the proxy offers it.
+export async function listLiteLLMModels(apiKey: string): Promise<ProxyModel[]> {
   const res = await send(endpoint("/models"), { headers: headers(apiKey) });
   if (!res.ok) throw new Error(await errorText(res, "LiteLLM proxy error"));
   const body = await res.json();
   const ids: string[] = (Array.isArray(body?.data) ? body.data : [])
     .map((m: { id?: unknown }) => (typeof m?.id === "string" ? m.id : ""))
     .filter(Boolean);
-  return [...new Set(ids)].sort((a, b) => a.localeCompare(b));
+
+  const modes = new Map<string, string>();
+  try {
+    const info = await fetch(rootEndpoint("/model_group/info"), { headers: headers(apiKey) });
+    if (info.ok) {
+      const groups = (await info.json())?.data;
+      for (const g of Array.isArray(groups) ? groups : []) {
+        if (typeof g?.model_group === "string" && typeof g?.mode === "string") {
+          modes.set(g.model_group, g.mode);
+        }
+      }
+    }
+  } catch {
+    // No mode info: the names decide.
+  }
+
+  responsesOnly.clear();
+  for (const [id, mode] of modes) if (mode === "responses") responsesOnly.add(id);
+  return [...new Set(ids)]
+    .sort((a, b) => a.localeCompare(b))
+    .map((id) => ({ id, mode: modes.get(id) }));
 }
 
 export interface LiteLLMCallOptions {
@@ -100,11 +153,26 @@ export async function callLiteLLM(
       body: JSON.stringify(body),
     });
 
+  if (responsesOnly.has(model)) {
+    return callResponses(apiKey, model, systemInstruction, userText, options.image);
+  }
+
   // Some models reject a custom temperature or JSON mode. The prompts already
   // ask for JSON and parseJSON tolerates fences, so on a 400 retry once with
   // just the messages rather than failing the call.
   let res = await post(full);
   if (res.status === 400) res = await post(base);
+  // Models served only through the Responses API refuse chat completions.
+  if (!res.ok && [400, 404, 422].includes(res.status)) {
+    const chatError = await errorText(res, `LiteLLM error from ${model}`);
+    try {
+      const text = await callResponses(apiKey, model, systemInstruction, userText, options.image);
+      responsesOnly.add(model);
+      return text;
+    } catch {
+      throw new Error(chatError);
+    }
+  }
   if (!res.ok) throw new Error(await errorText(res, `LiteLLM error from ${model}`));
 
   const data = await res.json();
@@ -114,6 +182,42 @@ export async function callLiteLLM(
     : typeof content === "string"
       ? content
       : "";
+  if (!text.trim()) throw new Error(`${model} returned an empty response.`);
+  return text.trim();
+}
+
+// OpenAI's Responses API, for models the proxy serves only that way.
+async function callResponses(
+  apiKey: string,
+  model: string,
+  systemInstruction: string,
+  userText: string,
+  image?: { mimeType: string; base64Data: string }
+): Promise<string> {
+  const content: object[] = [{ type: "input_text", text: userText }];
+  if (image) {
+    content.push({ type: "input_image", image_url: `data:${image.mimeType};base64,${image.base64Data}` });
+  }
+  const res = await send(endpoint("/responses"), {
+    method: "POST",
+    headers: headers(apiKey),
+    body: JSON.stringify({
+      model,
+      instructions: systemInstruction,
+      input: [{ role: "user", content }],
+    }),
+  });
+  if (!res.ok) throw new Error(await errorText(res, `LiteLLM error from ${model}`));
+  const data = await res.json();
+  const text =
+    typeof data?.output_text === "string" && data.output_text
+      ? data.output_text
+      : (Array.isArray(data?.output) ? data.output : [])
+          .flatMap((item: { content?: unknown }) => (Array.isArray(item?.content) ? item.content : []))
+          .map((part: { type?: unknown; text?: unknown }) =>
+            part?.type === "output_text" && typeof part.text === "string" ? part.text : ""
+          )
+          .join("");
   if (!text.trim()) throw new Error(`${model} returned an empty response.`);
   return text.trim();
 }
@@ -129,6 +233,13 @@ async function blobToBase64(blob: Blob): Promise<string> {
 
 // Text-to-image through /images/generations. A reference image isn't sent:
 // that endpoint takes a prompt only, so sketches follow the text alone.
+// A rough check on a model's name, for when the proxy doesn't give a mode:
+// image models are named for it ("…-image", "imagen-…", "dall-e-…",
+// "gpt-image-…").
+export function looksLikeImageModel(model: string): boolean {
+  return /image|imagen|dall-?e|flux|stable-?diffusion|sdxl/i.test(model);
+}
+
 export async function generateLiteLLMImage(
   apiKey: string,
   model: string,
@@ -140,7 +251,14 @@ export async function generateLiteLLMImage(
     headers: headers(apiKey),
     body: JSON.stringify({ model, prompt, n: 1 }),
   });
-  if (!res.ok) throw new Error(await errorText(res, `LiteLLM image error from ${model}`));
+  if (!res.ok) {
+    const detail = await errorText(res, `LiteLLM image error from ${model}`);
+    // A text model asked to draw answers in words, and the proxy finds no image.
+    if (/no image/i.test(detail) && !looksLikeImageModel(model)) {
+      throw new Error(`${model} can't draw. Pick an image model in the Agent dialog.\n\n${detail}`);
+    }
+    throw new Error(detail);
+  }
 
   const item = (await res.json())?.data?.[0];
   if (typeof item?.b64_json === "string" && item.b64_json) {

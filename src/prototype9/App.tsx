@@ -28,7 +28,13 @@ import {
   wantsAutoSketch,
   type NodeMap,
 } from "./tree";
-import { OUTCOMES, type DesignerInput, type IdeaNode, type Outcome } from "./types";
+import { considerationFor, markSelected, pickAssumption } from "./sast";
+import {
+  OUTCOMES,
+  type DesignerInput,
+  type IdeaNode,
+  type Outcome,
+} from "./types";
 
 let nodeCounter = 0;
 function nextId(): string {
@@ -51,15 +57,13 @@ export default function App() {
 
   const [radicality, setRadicality] = useState(3);
   const [pairId, setPairId] = useState(DEBATER_PAIRS[1].id);
-  const [autoSketch, setAutoSketch] = useState(true);
+  const [autoSketch, setAutoSketch] = useState(false);
 
   const [startStatus, setStartStatus] = useState<"idle" | "loading" | "error">("idle");
   const [startError, setStartError] = useState<string | null>(null);
   // The node futures are currently being played out from, if any.
   const [playingFrom, setPlayingFrom] = useState<string | null>(null);
   // Whether the tree on screen is the pre-built demo rather than a live game.
-  const [isDemo, setIsDemo] = useState(false);
-  const [demoLabel, setDemoLabel] = useState("");
   // Bumped whenever a new tree is loaded or started, so the canvas starts
   // fresh (view, overview, dismissed demo hints) rather than carrying state
   // over from the previous tree.
@@ -96,30 +100,23 @@ export default function App() {
     setStartStatus("loading");
     setStartError(null);
     try {
-      const { ideaSummary, consideration } = await generateRoot(
+      // Steps 1–3: the original idea is broken into features, each with its
+      // rated assumptions, and fans out — one branch per feature.
+      const { ideaSummary, features, issues } = await generateRoot(
         apiKey,
         problem.trim(),
         seed.trim(),
-        radicality,
-        pairId
+        radicality
       );
-      const id = nextId();
-      const root: IdeaNode = {
-        id,
-        parentId: null,
-        depth: 0,
-        level: "concept",
+      const blank = {
         stop: null,
         resumed: false,
         futureEnd: false,
         fromOutcome: null,
-        ideaState: seed.trim(),
-        ideaSummary: ideaSummary || seed.trim(),
         carriedForward: "",
         whatChanged: "",
-        consideration,
         debate: null,
-        status: "ready",
+        status: "ready" as const,
         error: null,
         winner: null,
         childByOutcome: {},
@@ -127,18 +124,64 @@ export default function App() {
         note: "",
         inputs: [],
         image: null,
-        imageStatus: "idle",
+        imageStatus: "idle" as const,
         imageError: null,
       };
-      setNodes({ [id]: root });
+      const id = nextId();
+      const children: IdeaNode[] = features.map((feature) => {
+        // Steps 3 and 7: the feature debates its most important, least
+        // certain assumption; with none open, it's settled for now.
+        const own = issues.filter((i) => i.feature === feature.text);
+        const pick = pickAssumption(own, "concept", 0, new Set());
+        return {
+          ...blank,
+          id: nextId(),
+          parentId: id,
+          depth: 1,
+          level: pick.level,
+          ideaState: seed.trim(),
+          ideaSummary: feature.text,
+          feature: feature.text,
+          features: features.map((f) => ({ text: f.text, isNew: f.text === feature.text })),
+          issues: markSelected(own, pick.selected),
+          consideration: considerationFor(pick.selected),
+          stop: pick.selected
+            ? null
+            : {
+                reason: "settled",
+                note: "No assumption that's both important and uncertain.",
+              },
+        };
+      });
+      const root: IdeaNode = {
+        ...blank,
+        id,
+        parentId: null,
+        depth: 0,
+        level: "concept",
+        ideaState: seed.trim(),
+        ideaSummary: ideaSummary || seed.trim(),
+        // The root isn't debated: it fans out by feature, so this is never shown.
+        consideration: {
+          title: `Broken into ${features.length} features`,
+          text: "The idea's features, each developed on its own branch.",
+          raisedBy: "",
+          kind: "features",
+        },
+        features,
+        issues,
+        featureChildren: children.map((c) => c.id),
+      };
+      const map: NodeMap = Object.fromEntries([root, ...children].map((n) => [n.id, n]));
+      setNodes(map);
       setTreeKey((k) => k + 1);
-      setIsDemo(false);
       setDemoStages({});
       setRootId(id);
       setSelectedId(id);
       setFocus(null);
       setStartStatus("idle");
-      void ensureDebate(id, { [id]: root });
+      // Argue every feature with an open assumption; the limiter queues them.
+      for (const child of children) void ensureDebate(child.id, map);
     } catch (err) {
       setStartStatus("error");
       setStartError(err instanceof Error ? err.message : String(err));
@@ -158,8 +201,15 @@ export default function App() {
     if (pending) return pending;
     const map = snapshot ?? nodes;
     const node = map[id];
-    // A stopped branch isn't argued unless the designer chooses to keep going.
-    if (!node || node.debate || node.status === "debating" || isTerminal(node)) {
+    // A stopped branch isn't argued unless the designer chooses to keep going,
+    // and a node that fans out by feature isn't argued at all.
+    if (
+      !node ||
+      node.debate ||
+      node.status === "debating" ||
+      isTerminal(node) ||
+      node.featureChildren?.length
+    ) {
       return Promise.resolve(node ?? null);
     }
 
@@ -182,11 +232,11 @@ export default function App() {
     }
     patchNode(id, { status: "debating", error: null });
     try {
-      const debate = await limitRef.current(() =>
+      const { debate, blocking } = await limitRef.current(() =>
         runDebate(apiKey, problem.trim(), node, pathTo(map, id), radicality, pairId)
       );
-      patchNode(id, { debate, status: "ready" });
-      return { ...node, debate, status: "ready" };
+      patchNode(id, { debate, blockingUnknown: blocking, status: "ready" });
+      return { ...node, debate, blockingUnknown: blocking, status: "ready" };
     } catch (err) {
       patchNode(id, {
         status: "error",
@@ -287,8 +337,7 @@ export default function App() {
           withDebate,
           pathTo(map, nodeId),
           outcome,
-          radicality,
-          pairId
+          radicality
         )
       );
       const childId = nextId();
@@ -306,6 +355,8 @@ export default function App() {
         carriedForward: result.carriedForward,
         whatChanged: result.whatChanged,
         consideration: result.consideration,
+        features: result.features,
+        issues: result.issues,
         debate: null,
         status: "ready",
         error: null,
@@ -617,7 +668,6 @@ export default function App() {
     setProblem(def.problem);
     setSeed(def.seed);
     setPairId(def.pairId);
-    setDemoLabel(def.label);
     setNodes(demo.nodes);
     setTreeKey((k) => k + 1);
     setDemoStages(demo.stages);
@@ -625,8 +675,15 @@ export default function App() {
     setSelectedId(demo.rootId);
     setFocus(null);
     setStartError(null);
-    setIsDemo(true);
   };
+
+  // /prototype9/<demo id>-demo opens that demo straight away.
+  useEffect(() => {
+    const match = window.location.pathname.match(/\/prototype9\/([^/]+)-demo\/?$/);
+    const def = match && DEMOS.find((d) => d.id === match[1]);
+    if (def) loadDemo(def);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const loadSample = (label: string) => {
     const sample = SAMPLES.find((s) => s.label === label);
@@ -658,17 +715,10 @@ export default function App() {
           <button
             key={def.id}
             onClick={() => loadDemo(def)}
-            title={`A pre-built tree: ${def.label}. No API key or calls needed.`}
           >
             Demo: {def.label}
           </button>
         ))}
-        {isDemo && (
-          <span className="p8-demo-note">
-            <strong>Demo — {demoLabel}</strong>: pre-built, no calls used. With an API key you can
-            keep developing from any open node.
-          </span>
-        )}
         {startError && <span className="p8-error">{startError}</span>}
       </div>
 
@@ -719,9 +769,6 @@ export default function App() {
                   onChange={(e) => setRadicality(Number(e.target.value))}
                 />
               </label>
-              <p className="p8-hint">
-                Shifts how deep each consideration cuts and how far your side pushes.
-              </p>
             </div>
 
             <div className="p8-control-group p8-control-wide">
@@ -735,36 +782,13 @@ export default function App() {
                   ))}
                 </select>
               </label>
-              <div className="p8-sides">
-                <p>
-                  <strong>You</strong> <span className="p8-hint">(arguing for the idea)</span> —{" "}
-                  {pairId === "auto"
-                    ? "a perspective the model chooses."
-                    : `${debaterPair(pairId).pro.role}, who ${debaterPair(pairId).pro.stance}.`}
-                </p>
-                <p>
-                  <strong>Opponent</strong> <span className="p8-hint">(challenging it)</span> —{" "}
-                  {pairId === "auto"
-                    ? "a stakeholder the model picks for each point."
-                    : `${debaterPair(pairId).con.role}, who ${debaterPair(pairId).con.stance}.`}
-                </p>
-              </div>
-              <p className="p8-hint">
-                Each point up for debate is raised from inside the opponent's expertise. Switch
-                pairs partway through to re-argue a later node from a different lens and compare the
-                two branches.
-              </p>
               <label className="p8-checkbox">
                 <input
                   type="checkbox"
                   checked={autoSketch}
                   onChange={(e) => setAutoSketch(e.target.checked)}
                 />
-                Sketch the root and the end of each future automatically
-                <span className="p8-hint">
-                  One image call each. Any other node can be sketched on demand from its picture
-                  button.
-                </span>
+                Auto-sketch
               </label>
             </div>
           </div>
@@ -819,6 +843,7 @@ export default function App() {
                 setComposingFor(selected.id);
                 focusNode(selected.id);
               }}
+              onSketch={() => void handleVisualize(selected.id)}
             />
           )}
         </div>

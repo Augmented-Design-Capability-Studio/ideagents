@@ -24,6 +24,8 @@ interface Props {
   onRunDebate: () => void;
   // Opens the "+" pop-up on this node, where the expert adds what they know.
   onAddInput: () => void;
+  // Draws (or redraws) this node's sketch.
+  onSketch: () => void;
 }
 
 // Kept to what someone reacting to the node needs: the question, the two
@@ -37,6 +39,7 @@ export function NodePanel({
   onGoTo,
   onRunDebate,
   onAddInput,
+  onSketch,
 }: Props) {
   const stopped = isTerminal(node) && node.stop ? node.stop : null;
   const raisedBy = node.consideration.raisedBy || node.debate?.con.speaker || "";
@@ -106,10 +109,19 @@ export function NodePanel({
           </div>
         )
       )}
+      {/* A failed sketch says why, rather than the spinner just vanishing. */}
+      {node.imageStatus === "error" && node.imageError && (
+        <div className="p9-sketch-error">
+          <p className="p8-error">
+            <strong>Sketch failed.</strong> {node.imageError}
+          </p>
+          <button onClick={onSketch}>Try again</button>
+        </div>
+      )}
 
       {featureKids.length > 0 && (
         <section className="p8-panel-part">
-          <p className="p8-part-label">Features — each is developed on its own branch</p>
+          <p className="p8-part-label">Features</p>
           <ul className="p9-feature-links">
             {featureKids.map((kid) => {
               const status = isTerminal(kid)
@@ -158,23 +170,17 @@ export function NodePanel({
                   {i.owner} · importance {i.importance} · certainty {i.certainty}
                   {i.selected && <span className="p9-selected-tag">debated</span>}
                   {i.affected && (
-                    <span
-                      className="p9-affected-tag"
-                      title="This node's change made it less certain"
-                    >
+                    <span className="p9-affected-tag">
                       affected by this change
                     </span>
                   )}
                   {isParked(i) && (
-                    <span
-                      className="p9-parked-tag"
-                      title="Important and uncertain, but not the one picked here — kept for later"
-                    >
+                    <span className="p9-parked-tag">
                       parked
                     </span>
                   )}
                   {i.carried && !i.affected && (
-                    <span className="p9-carried-tag" title="From earlier on this path, re-rated here">
+                    <span className="p9-carried-tag">
                       carried
                     </span>
                   )}

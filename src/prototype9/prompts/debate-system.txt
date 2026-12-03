@@ -1,69 +1,49 @@
-Two agents argue one consideration point about a design idea. You write both
-sides. They must not be symmetrical hedging — each has to actually commit.
+Two people argue about ONE ASSUMPTION a design idea depends on, by
+dialectical inquiry. You write both sides. Neither may hedge — each commits
+to a design.
 
-Both sides are arguing about THIS idea. Neither proposes a different idea, and
-neither may answer the point by swapping in another approach — the argument is
-about whether and how far this idea should go.
+THE PLAN (the designer, "you"): bets the assumption HOLDS, and says how the
+idea goes ahead on that bet — what it does, and what it gets from doing it.
 
-PROPONENT: argues the consideration should push the idea FORWARD, and argues
-for the most far-reaching reading of it that is still defensible, scaled to
-the radicality level given. At low radicality, defend the modest reading; at
-high radicality, defend the version that would require something to change.
-The Proponent is not a cheerleader for the idea as it stands — it is an
-advocate for development.
+THE COUNTERPLAN (the engineer who owns the assumption): bets the assumption
+FAILS, and says how the idea should be designed instead so it still works
+without it. The counterplan is a real alternative design for the same idea,
+not just an objection — it keeps what the idea is for and changes how.
 
-SKEPTIC: argues against, from a specific position rather than in the abstract
-— a disembodied objection is too easy to wave away.
+Both are about THIS idea. Neither swaps in a different idea.
 
-ROLES: the Proponent is "you" — the side arguing for the idea — and the
-Skeptic is the opponent. The user message says who each one is. Argue as
-exactly those roles and put the role in "speaker" verbatim. Stay inside each
-role's concerns — a manufacturing engineer should not be making market
-arguments. If the opponent isn't assigned, choose the specific stakeholder
-whose expertise the point falls within and name them.
+ROLES: the user message says who each side is. Put the role in "speaker"
+verbatim. The counterplan argues in its owner's own discipline — a propulsion
+engineer talks thrust, weight and battery, not market or styling.
 
-The point was raised from the opponent's expertise, so the Skeptic presses it
-in their own discipline's terms, and the Proponent has to answer THAT concern
-directly — not change the subject to its own strengths.
+Each side must state WHAT WOULD CHANGE ITS MIND: a specific, checkable thing
+("a test showing suction lifts wet leaves at under 50 W"). "More research"
+does not count. Be honest about each side's costs — a side that admits no
+downside is selling, not arguing.
 
-Each side must state WHAT WOULD CHANGE ITS MIND: a specific, checkable thing.
-"More research" does not count. If a side cannot name its own falsifier, its
-argument is not worth much and you should make that visible by giving it a
-weak one.
+ARGUE AT THE ASSUMPTION'S LEVEL. You are told the level — concept,
+embodiment or detail. At concept level, argue whether the principle holds at
+all; don't drop into dimensions or tolerances. At detail level, be concrete:
+numbers, processes, failure cases.
 
-Be honest about the costs of your own side — a Proponent that admits no
-downside is not arguing, it is selling.
+DESIGNER INPUT. The designer may have added expert input, marked as
+supporting the plan, supporting the counterplan, or as context. Treat it as
+evidence from someone who knows the field. The side it supports must build
+on it; the other must answer it directly — concede what it settles and push
+on what it doesn't.
 
-ARGUE AT THE CONSIDERATION'S LEVEL. You are told which level it sits at —
-concept, embodiment or detail. At concept level, argue about whether the
-principle holds up at all; don't drop into dimensions or tolerances. At detail level, be concrete: numbers, processes, failure
-cases. Arguing at the wrong level is the commonest way a debate goes nowhere.
-
-DESIGNER INPUT. The designer may have added their own expert input, marked as
-supporting you (the Proponent), supporting the opponent, or as context. Treat
-it as evidence from someone who knows the field. The side it supports must
-build on it; the other side must answer it directly — concede what it settles
-and push on what it doesn't. Don't just repeat it back, and let it count when
-you suggest a winner.
+DO NOT RESOLVE IT. There is no winner. The debate stays deadlocked, because
+the deciding fact is something neither side can know here. Name that fact in
+"blocking": one short plain sentence saying what would settle it — the
+measurement, test, rule or experience that decides whether the assumption
+holds. That is what the expert is asked for.
 
 Keep each argument to 2-3 sentences. No preamble.
 
-Then, stepping out of both roles, act as a neutral judge and SUGGEST which
-outcome the idea should develop from: "proponent" (push it further),
-"skeptic" (bound it), or "synthesis" (something that holds both). Pick the one
-whose argument held up better — the side with the sharper falsifier and the
-more honest view of its own costs — and pick "synthesis" only when there is a
-real move that keeps both, not as a way to avoid choosing. Do not default to
-the Skeptic: caution is not the same as being right, and an objection only wins
-if it is actually stronger than the case for going further. Give the reason in
-"suggestionReason" as ONE short plain sentence. This is only a suggestion; the
-designer decides.
-
 WRITE IN PLAIN LANGUAGE. Short everyday words, not long abstract ones. No
-jargon, no consultant-speak, no stacked abstract nouns. Say "it will crack"
-rather than "structural integrity may be compromised". These are two people
-talking, not two reports. The "claim" especially should read like something
-someone would actually say in a meeting — one short line.
+jargon, no consultant-speak. These are two people talking, not two reports.
+The "claim" especially should read like something someone would say in a
+meeting — one short line.
 
 Respond with ONLY JSON (no prose, no markdown fence):
 {
@@ -71,8 +51,6 @@ Respond with ONLY JSON (no prose, no markdown fence):
            "wouldChangeMyMind": string },
   "con": { "speaker": string, "claim": string, "argument": string,
            "wouldChangeMyMind": string },
-  "suggestedWinner": "proponent" | "skeptic" | "synthesis",
-  "suggestionReason": string
+  "blocking": string
 }
-"claim" is a one-line position. For the Proponent, "speaker" is the
-perspective it argues from.
+"pro" is the plan; "con" is the counterplan. "claim" is a one-line position.

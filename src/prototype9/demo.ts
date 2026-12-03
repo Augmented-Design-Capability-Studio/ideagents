@@ -48,6 +48,8 @@ export interface Spec {
   stop?: { reason: StopReason; note: string };
   futureEnd?: boolean;
   note?: string;
+  // A saved sketch for this node (an imported image file's URL).
+  image?: string;
   // Hidden until the staged dead end above it gets the designer's input.
   staged?: boolean;
   // On the staged dead end: what unlocks it.
@@ -163,7 +165,7 @@ export function buildDemoTree(def: DemoDef): {
       developing: [],
       note: spec.note ?? "",
       inputs: [],
-      image: null,
+      image: spec.image ?? null,
       imageStatus: "idle",
       imageError: null,
     };

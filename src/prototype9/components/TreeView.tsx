@@ -6,7 +6,6 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { FUTURE_STEPS } from "../config";
 import { activeChild, childrenOf, isTerminal, layoutTree, pathTo, type NodeMap } from "../tree";
 import { InputPopover, type InputAction } from "./InputPopover";
 import {
@@ -108,6 +107,9 @@ const TITLE_CHARS = 30;
 const TITLE_MAX_LINES = 3;
 const IDEA_CHARS = 34;
 const IDEA_MAX_LINES = 3;
+// The original idea fans out by feature, so its card has no question below
+// the idea; it uses the room to show the idea in full.
+const FAN_OUT_IDEA_MAX_LINES = 8;
 const TITLE_LINE_H = 15;
 const IDEA_LINE_H = 13;
 
@@ -151,6 +153,12 @@ const MIN_ZOOM = 0.15;
 const MAX_ZOOM = 2.5;
 
 // A stopped node's banner sits between the divider and the reason text.
+// A node that fans out into feature branches (the original idea). Its edges
+// already show the split, so the card carries no question of its own.
+function fansOut(node: IdeaNode): boolean {
+  return Boolean(node.featureChildren?.length);
+}
+
 function titleStart(node: IdeaNode): number {
   return isTerminal(node) ? STOP_BANNER_H + 2 + 15 : TITLE_START;
 }
@@ -208,15 +216,11 @@ function DemoHint({
       onClick={(e) => e.stopPropagation()}
     >
       <div className="p8-demo-hint-head">
-        <span className="p8-demo-hint-tag">Demo hint</span>
+        <span className="p8-demo-hint-tag">Hint</span>
         <button className="p8-popover-close" onClick={onDismiss} aria-label="Dismiss hint">
           ✕
         </button>
       </div>
-      <p>
-        The debate stalled here. Something you know from <em>hands-on experience</em> might get
-        it moving — for example:
-      </p>
       <blockquote>{text}</blockquote>
       <button className="p8-demo-hint-try" onClick={onTry}>
         Try it
@@ -272,8 +276,9 @@ function CompactNode({
           ? `\n${STOP_SYMBOLS[stopped.reason]} ${STOP_LABELS[stopped.reason]}${
               stopped.note ? ` — ${stopped.note}` : ""
             }`
-          : `\nUp for debate: ${title}`}
-        {"\nDouble-click to open in the detailed view"}
+          : title
+            ? `\n${title}`
+            : ""}
       </title>
       {selected && (
         <rect x={-4} y={-4} width={C_W + 8} height={C_H + 8} rx={7} className="p8-node-halo" />
@@ -357,6 +362,17 @@ export function TreeView({
   const dividerY: Record<string, number> = {};
   const heights: Record<string, number> = {};
   for (const node of Object.values(nodes)) {
+    if (fansOut(node)) {
+      ideaLines[node.id] = wrap(node.ideaState || node.ideaSummary, IDEA_CHARS, FAN_OUT_IDEA_MAX_LINES);
+      titleLines[node.id] = [];
+      // The sketch sits under the idea, so the card grows to hold it.
+      dividerY[node.id] =
+        IDEA_BASE +
+        (ideaLines[node.id].length - 1) * IDEA_LINE_H +
+        (node.image || node.imageStatus === "loading" ? THUMB_H + 8 : 0);
+      heights[node.id] = dividerY[node.id] + PAD_BOTTOM;
+      continue;
+    }
     ideaLines[node.id] = wrap(node.ideaSummary || node.ideaState, IDEA_CHARS, IDEA_MAX_LINES);
     // A stopped node shows why it stopped in place of the point it would have
     // been argued on.
@@ -681,13 +697,9 @@ export function TreeView({
       <div className="section-header p8-header-row">
         <h2>Idea tree</h2>
         <div className="p8-tree-actions">
-          <span className="p8-hint">
-            {list.length} node{list.length === 1 ? "" : "s"}
-          </span>
           <button
             onClick={onPlayFutures}
             disabled={playing || !canPlay}
-            title={`From the selected node, play out all three outcomes ${FUTURE_STEPS} steps ahead, branching into the suggested winner and a contrasting outcome at every step. Every node is developed and debated on its own; nothing is marked as a winner for you.`}
           >
             {playing ? "Playing out…" : "Play out futures"}
           </button>
@@ -704,7 +716,6 @@ export function TreeView({
               className={overview ? "p8-view-on" : ""}
               aria-pressed={overview}
               onClick={() => setOverview(true)}
-              title="Condense every node and pack the tree tightly to see its whole shape"
             >
               Overview
             </button>
@@ -718,11 +729,6 @@ export function TreeView({
           </button>
           <button
             onClick={overview ? fitAll : resetView}
-            title={
-              overview
-                ? "Fit the whole tree in view"
-                : "Recenter the view and undo any nodes you have dragged"
-            }
           >
             {overview ? "Fit" : "Recenter"}
           </button>
@@ -867,7 +873,7 @@ export function TreeView({
                     x={pos.x}
                     y={pos.y}
                     summary={node.ideaSummary || node.ideaState}
-                    title={node.consideration.title}
+                    title={fansOut(node) ? "" : node.consideration.title}
                     fromColor={
                       node.fromOutcome
                         ? OUTCOME_COLORS[node.fromOutcome]
@@ -946,8 +952,8 @@ export function TreeView({
                     >
                       <title>
                         {impasseOf(node) === "open"
-                          ? "Open impasse — needs an expert's input"
-                          : `Answered — ${node.inputs.length} input${node.inputs.length === 1 ? "" : "s"} added`}
+                          ? "Open impasse"
+                          : "Answered"}
                       </title>
                       <circle r={9} />
                       <text y={4} textAnchor="middle">
@@ -1020,13 +1026,15 @@ export function TreeView({
                       </text>
                     </>
                   ) : (
-                    <line
-                      x1={13}
-                      y1={dividerY[node.id]}
-                      x2={NODE_W - 13}
-                      y2={dividerY[node.id]}
-                      className="p8-node-divider"
-                    />
+                    !fansOut(node) && (
+                      <line
+                        x1={13}
+                        y1={dividerY[node.id]}
+                        x2={NODE_W - 13}
+                        y2={dividerY[node.id]}
+                        className="p8-node-divider"
+                      />
+                    )
                   )}
                   {/* Bottom: the debate topic (or, if stopped, why). */}
                   {lines.map((line, i) => (
@@ -1070,12 +1078,7 @@ export function TreeView({
                           >
                             <title>
                               {OUTCOME_LABELS[o]}
-                              {isWinner ? " (winner)" : ""} —{" "}
-                              {developingThis
-                                ? "developing…"
-                                : explored
-                                  ? "click to go to this branch"
-                                  : "click to develop this case"}
+                              {developingThis ? " — developing…" : ""}
                             </title>
                             {/* Larger invisible target, so the dot is easy to hit. */}
                             <circle r={PORT_HIT_R} className="p8-port-hit" />
@@ -1107,8 +1110,7 @@ export function TreeView({
                     onClick={clickIfNotDragging(() => onOpenInput(node.id))}
                   >
                     <title>
-                      Add what you know to this debate
-                      {node.inputs.length > 0 ? ` (${node.inputs.length} added)` : ""}
+                      Add what you know
                     </title>
                     {inputHints[node.id] && (
                       <circle cx={11} cy={11} r={10} className="p8-add-ring" />
@@ -1134,7 +1136,7 @@ export function TreeView({
                   {/* Sketch button on the bottom-left corner, mirroring "+" on the
                       right. Shown on stopped nodes too. */}
                   <g
-                    className="p8-node-icon"
+                    className={`p8-node-icon ${node.imageStatus === "error" ? "p9-icon-error" : ""}`}
                     transform={`translate(-10, ${h - 10})`}
                     onPointerDown={(e) => {
                       e.stopPropagation();
@@ -1142,7 +1144,13 @@ export function TreeView({
                     }}
                     onClick={clickIfNotDragging(() => onVisualize(node.id))}
                   >
-                    <title>{node.image ? "Redraw the sketch" : "Sketch this idea"}</title>
+                    <title>
+                      {node.imageStatus === "error"
+                        ? `Sketch failed: ${node.imageError ?? ""}`
+                        : node.image
+                          ? "Redraw sketch"
+                          : "Sketch"}
+                    </title>
                     <circle cx={10} cy={10} r={9.5} className="p8-icon-circle" />
                     {node.imageStatus === "loading" ? (
                       <Spinner cx={10} cy={10} r={5} />
@@ -1304,7 +1312,7 @@ export function TreeView({
           <span className="p8-legend-label">Impasses</span>
           <span className="p8-legend-item">
             <i className="p9-legend-impasse p9-impasse-open">?</i>
-            Open — needs an expert
+            Open
           </span>
           <span className="p8-legend-item">
             <i className="p9-legend-impasse p9-impasse-answered">✓</i>
@@ -1322,10 +1330,6 @@ export function TreeView({
               {STOP_LABELS[reason]}
             </span>
           ))}
-          <span className="p8-legend-hint">
-            Click a node to trace its path · click a dot to open its branch · drag to pan ·
-            scroll to zoom · drag a node to move it
-          </span>
         </div>
       </div>
     </section>

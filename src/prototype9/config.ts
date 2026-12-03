@@ -32,10 +32,9 @@ export const FUTURE_NODES = Array.from(
 // Model calls allowed in flight at once, across the whole prototype.
 export const MAX_CONCURRENT_CALLS = 4;
 
-// A branch stays at a level for as many rounds as it takes to become viable
-// there, and only then moves down one level. This many rounds at one level
-// without becoming viable stops the branch as going in circles.
-export const MAX_PER_LEVEL = 6;
+// Step 7: a path debates at most this many assumptions at one level before
+// moving down to the next (sooner if nothing is open there).
+export const DEBATES_PER_LEVEL = 2;
 
 // Hard cap on how deep any branch goes, whatever the model says.
 export const MAX_DEPTH = 16;

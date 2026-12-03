@@ -8,7 +8,7 @@ import {
   type Provider,
 } from "../config";
 import type { ConnectionState } from "../connection";
-import { listLiteLLMModels } from "../litellm";
+import { isImageModel, isTextModel, listLiteLLMModels, type ProxyModel } from "../litellm";
 import { ModelCombobox } from "./ModelCombobox";
 import {
   clearApiKey,
@@ -58,7 +58,7 @@ function statusLabel(connection: ConnectionState, provider: Provider): string {
 type ModelList =
   | { state: "idle" }
   | { state: "loading" }
-  | { state: "loaded"; models: string[] }
+  | { state: "loaded"; models: ProxyModel[] }
   | { state: "error"; message: string };
 
 export function AgentDialog({ connection, onConnectionChanged, onClose }: Props) {
@@ -85,9 +85,10 @@ export function AgentDialog({ connection, onConnectionChanged, onClose }: Props)
     try {
       const models = await listLiteLLMModels(key);
       setModelList({ state: "loaded", models });
-      if (!getModel() && models.length > 0) {
-        setModel(models[0]);
-        setModelState(models[0]);
+      const firstText = models.find(isTextModel);
+      if (!getModel() && firstText) {
+        setModel(firstText.id);
+        setModelState(firstText.id);
       }
     } catch (err) {
       setModelList({ state: "error", message: err instanceof Error ? err.message : String(err) });
@@ -141,10 +142,14 @@ export function AgentDialog({ connection, onConnectionChanged, onClose }: Props)
   };
 
   const proxyModels = modelList.state === "loaded" ? modelList.models : [];
-  // A typed name isn't checked against the proxy, so flag one it doesn't list
-  // (a typo, or a model this key can't reach) before a call fails on it.
-  const offProxy = (name: string) =>
-    modelList.state === "loaded" && Boolean(name) && !proxyModels.includes(name);
+  // Each picker offers only the models that can do its job.
+  const textModels = proxyModels.filter(isTextModel).map((m) => m.id);
+  const imageModels = proxyModels.filter(isImageModel).map((m) => m.id);
+  // A typed name isn't checked against the proxy, so flag one that isn't in
+  // the picker's list (a typo, a model this key can't reach, or the wrong
+  // kind of model) before a call fails on it.
+  const offList = (name: string, list: string[]) =>
+    modelList.state === "loaded" && Boolean(name) && !list.includes(name);
 
   return (
     <div className="dialog-backdrop" onClick={onClose}>
@@ -200,11 +205,13 @@ export function AgentDialog({ connection, onConnectionChanged, onClose }: Props)
             <div className="dialog-field">
               <span>
                 Model
-                {offProxy(model) && <span className="dialog-hint"> — not listed on this proxy</span>}
+                {offList(model, textModels) && (
+                  <span className="dialog-hint"> — not a text model on this proxy</span>
+                )}
               </span>
               <ModelCombobox
                 value={model}
-                options={proxyModels}
+                options={textModels}
                 onChange={changeModel}
                 placeholder="Type or pick a model, e.g. gpt-4o"
               />
@@ -212,13 +219,13 @@ export function AgentDialog({ connection, onConnectionChanged, onClose }: Props)
             <div className="dialog-field">
               <span>
                 Image model
-                {offProxy(imageModel) && (
-                  <span className="dialog-hint"> — not listed on this proxy</span>
+                {offList(imageModel, imageModels) && (
+                  <span className="dialog-hint"> — not an image model on this proxy</span>
                 )}
               </span>
               <ModelCombobox
                 value={imageModel}
-                options={proxyModels}
+                options={imageModels}
                 onChange={changeImageModel}
                 emptyLabel="None — no sketches"
               />
@@ -226,7 +233,7 @@ export function AgentDialog({ connection, onConnectionChanged, onClose }: Props)
             <p className="dialog-note">
               {modelList.state === "loading" && "Loading models from the proxy…"}
               {modelList.state === "loaded" &&
-                `${proxyModels.length} model${proxyModels.length === 1 ? "" : "s"} available on this proxy.`}
+                `${textModels.length} text · ${imageModels.length} image models`}
               {modelList.state === "error" && `Couldn't list models: ${modelList.message}`}
               {modelList.state === "idle" && "Save a proxy URL and key to list the models."}{" "}
               {modelList.state !== "loading" && (

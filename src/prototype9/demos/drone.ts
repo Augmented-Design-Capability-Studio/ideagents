@@ -1,5 +1,6 @@
 import { dialectic, type DemoDef, type Spec } from "../demo";
 import type { Feature, RatedIssue } from "../types";
+import droneRootSketch from "./images/drone-root.webp";
 
 // The case: a home-maintenance drone, a product category that doesn't exist
 // yet. The tree follows the 7-step method:
@@ -88,6 +89,7 @@ const SPECS: Spec[] = [
     level: "concept",
     idea: SEED,
     summary: SEED,
+    image: droneRootSketch,
     features: ROOT_FEATURES.map(added),
     issues: [
       issue(F_VACUUM, A_SUCTION, PROPULSION, 5, 1),

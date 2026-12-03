@@ -43,6 +43,12 @@ export interface RatedIssue {
   owner: string;
   importance: number; // 1–5
   certainty: number; // 1–5
+  // The level it's argued at: whether the principle holds (concept), how the
+  // parts are shaped and fit (embodiment), or making and failure (detail).
+  // Unset means the node's own level.
+  level?: Level;
+  // The debate topic if it's picked: a short question about exactly it.
+  question?: string;
   // The one this node debates.
   selected?: boolean;
   // Rule 1: assumptions the design already depended on are re-rated at every
