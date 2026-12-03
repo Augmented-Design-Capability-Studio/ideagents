@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/prototype9/:demo([^/.]+-demo)", "destination": "/prototype9/index.html" }
+  ]
+}
